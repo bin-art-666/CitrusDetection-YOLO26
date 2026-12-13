@@ -1,0 +1,73 @@
+# 本机 CPU 快速检查。仅使用固定小样本，结果不能用于正式对比。
+# 六本 Notebook 共用这份配置。修改参数重新开始时请换 run 名称。
+run: local_smoke_v2
+device: "cpu"
+subset: {train: 8, val: 4, test: 4}
+tiling: {grid: 3, overlap: 0}  # 已有切片的实际规格，须与清单一致
+
+# n、s、m 和切片预训练共享此阶段。nbs 是梯度累积使用的名义批量。
+baseline:
+  epochs: 2
+  lr0: 0.001
+  nbs: 2
+
+# 全量对照、A、B、AB 共享此阶段。nbs 自动等于 common.batch。
+finetune:
+  epochs: 2
+  lr0: 0.0003
+
+# 只在 B 和 AB 筛样。A 和 control 保留全部图片，使用同样的评分流程。
+afss:
+  warmup_epochs: 1
+  update_interval: 1
+  easy_threshold: 0.85
+  hard_threshold: 0.55
+  easy_fraction: 0.5
+  moderate_fraction: 0.8
+  easy_review_gap: 10
+  moderate_review_gap: 3
+  score_confidence: 0.25
+  score_iou: 0.5
+
+# 验证集负责锁定计数阈值。下方是计算 AP 的候选框下限和去重 IoU。
+evaluation:
+  candidate_confidence: 0.001
+  nms_iou: 0.5
+  previews: 2
+
+common:
+  imgsz: 320
+  batch: 2
+  optimizer: AdamW
+  seed: 42
+  amp: false
+  workers: 0  # 现有 AFSS 训练器要求为 0
+  cache: false
+  max_det: 1000
+  lrf: 0.01
+  weight_decay: 0.0005
+  warmup_epochs: 0.0  # 学习率预热，须在 AFSS 筛样前完成
+  cos_lr: true
+  deterministic: true
+  patience: 0
+  save_period: -1
+  val: true
+  save: true
+  plots: true
+  compile: false
+  rect: false
+  fraction: 1.0
+  # 禁用跨图增强，避免抽样时读入未选中的图。
+  mosaic: 0.0
+  mixup: 0.0
+  cutmix: 0.0
+  copy_paste: 0.0
+  close_mosaic: 0
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  fliplr: 0.5
+  flipud: 0.0

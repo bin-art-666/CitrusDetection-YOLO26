@@ -1,0 +1,11 @@
+# AFSS 依赖指定版本的训练器，PyTorch 请按设备单独安装。
+ultralytics==8.4.213
+PyYAML==6.0.3
+numpy>=1.26,<3
+Pillow>=10.1,<14
+matplotlib>=3.8,<4
+opencv-python>=4.8,<6
+psutil>=5.9,<8
+XlsxWriter>=3.2,<4
+ultralytics-thop>=2,<3
+ipython>=8.20,<10

@@ -1,0 +1,82 @@
+# RTX 6000D 单卡，84 GB 显存、110 GB 主机内存。使用全部原图与切片。
+# 六本 Notebook 共用这份配置。修改参数重新开始时请换 run 名称。
+run: cloud_6000d_b16_v3
+# 复制已验证的 n/s/m 和 tile，不重复训练。全新训练时删除此行并换 run。
+reuse_from: cloud_6000d_b16_v1
+device: "0"
+subset: null
+tiling: {grid: 3, overlap: 0}  # 已有切片的实际规格，须与清单一致
+# 只用于 A、AB 的原图训练。每项为 [结束轮次, 训练边长]，后续回到 common.imgsz。
+# 评分、验证和测试始终使用 common.imgsz。
+tile_finetune_sizes: [[5, 1664], [10, 1536]]
+
+# n、s、m 和切片预训练共享此阶段。nbs 是梯度累积使用的名义批量。
+baseline:
+  epochs: 50
+  lr0: 0.001
+  nbs: 32  # 预热结束后，基线和切片预训练通常每 2 批更新一次
+
+# 全量对照、A、B、AB 共享此阶段。nbs 自动等于 common.batch。
+finetune:
+  epochs: 30
+  lr0: 0.0001
+  warmup_epochs: 2.0
+  warmup_bias_lr: 0.0
+
+# 只在 B 和 AB 筛样。A 和 control 保留全部图片，使用同样的评分流程。
+afss:
+  warmup_epochs: 3  # 第 3 轮末首次评分，第 4 轮首次采样
+  update_interval: 5
+  easy_threshold: 0.85
+  hard_threshold: 0.55
+  easy_fraction: 0.7
+  moderate_fraction: 0.9
+  easy_review_gap: 10
+  moderate_review_gap: 3
+  score_confidence: 0.25
+  score_iou: 0.5
+
+# 验证集负责锁定计数阈值。下方是计算 AP 的候选框下限和去重 IoU。
+evaluation:
+  candidate_confidence: 0.001
+  nms_iou: 0.5
+  previews: 6
+
+common:
+  imgsz: 1280
+  # 训练器内部验证使用双倍批量。若显存不足，统一改为 8 并换 run 重跑。
+  batch: 16
+  optimizer: AdamW
+  seed: 42
+  amp: true
+  workers: 0  # 现有 AFSS 训练器要求为 0
+  # 以主机内存缓存缩放后的图像，避免每轮解码。严格复现时可改为 false 并更换 run。
+  cache: ram
+  max_det: 1000
+  lrf: 0.01
+  weight_decay: 0.0005
+  warmup_epochs: 3.0  # 学习率预热，须在 AFSS 筛样前完成
+  cos_lr: true
+  deterministic: true
+  patience: 0
+  save_period: -1
+  val: true
+  save: true
+  plots: true
+  compile: false
+  rect: false
+  fraction: 1.0
+  # 禁用跨图增强，避免抽样时读入未选中的图。
+  mosaic: 0.0
+  mixup: 0.0
+  cutmix: 0.0
+  copy_paste: 0.0
+  close_mosaic: 0
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  fliplr: 0.5
+  flipud: 0.0

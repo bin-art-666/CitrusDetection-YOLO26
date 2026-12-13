@@ -1,0 +1,23 @@
+run: cloud_6000d_b16_v4
+source: cloud_6000d_b16_v1
+device: "0"
+# 检测、评分和最终评估均在原图坐标下。融合比例只由 m 的验证集选择一次。
+fusion:
+  grid: 3
+  overlap: 0.20
+  border_px: 3
+  pair_iou: 0.50
+  tile_weights: [0.35, 0.50, 0.65]
+  imgsz: 1280
+  nms_iou: 0.50
+  max_det: 1000
+  candidate_confidence: 0.001
+# P2 显存开销较大，两个微调组统一物理批量 4、名义批量 16。
+train:
+  epochs: 30
+  batch: 4
+  nbs: 16
+  lr0: 0.0001
+  warmup_epochs: 2.0
+  warmup_bias_lr: 0.0
+  seed: 42
